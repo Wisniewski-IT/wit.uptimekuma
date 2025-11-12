@@ -1,9 +1,7 @@
-- name: assert required variables for uptimekuma management
-  ansible.builtin.assert:
-    that:
-      - uptimekuma_url is defined
-      - uptimekuma_monitors is defined
-    fail_msg: "uptimekuma_url and uptimekuma_monitors must be defined"
+- name: skip uptimekuma monitor management if variables not defined
+  ansible.builtin.meta: end_host
+  when:
+    - uptimekuma_url is not defined or uptimekuma_monitors is not defined
 
 - name: ensure python deps for uptime-kuma management on controller
   ansible.builtin.set_fact:

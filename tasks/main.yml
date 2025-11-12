@@ -9,3 +9,6 @@
 
 - name: manage uptimekuma monitors
   ansible.builtin.include_tasks: manage-monitors.yml
+  when:
+    - uptimekuma_url is defined
+    - uptimekuma_monitors is defined
