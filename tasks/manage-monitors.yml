@@ -1,0 +1,58 @@
+- name: assert required variables for uptimekuma management
+  ansible.builtin.assert:
+    that:
+      - uptimekuma_url is defined
+      - uptimekuma_monitors is defined
+    fail_msg: "uptimekuma_url and uptimekuma_monitors must be defined"
+
+- name: ensure python deps for uptime-kuma management on controller
+  ansible.builtin.set_fact:
+    uptimekuma_venv_path: "{{ uptimekuma_venv_path | default('~/.cache/uptimekuma-venv') }}"
+  delegate_to: localhost
+  run_once: true
+
+- name: create venv for uptime-kuma helper on controller
+  ansible.builtin.command:
+    cmd: python3 -m venv {{ uptimekuma_venv_path }}
+    creates: "{{ uptimekuma_venv_path }}/bin/python"
+  delegate_to: localhost
+  run_once: true
+
+- name: install python deps in venv
+  ansible.builtin.pip:
+    name: uptime-kuma-api
+    state: present
+    virtualenv: "{{ uptimekuma_venv_path }}"
+  delegate_to: localhost
+  run_once: true
+
+- name: write monitors payload to a temporary file on controller
+  ansible.builtin.copy:
+    content: "{{ uptimekuma_monitors | to_nice_json }}"
+    dest: "/tmp/uptimekuma_monitors_{{ inventory_hostname }}.json"
+    mode: "0600"
+  delegate_to: localhost
+  run_once: true
+
+- name: deploy helper to controller
+  ansible.builtin.copy:
+    src: "files/manage_monitors.py"
+    dest: "/tmp/uptimekuma_manage_monitors.py"
+    mode: "0750"
+  delegate_to: localhost
+  run_once: true
+
+- name: upsert monitors via Socket.IO helper
+  ansible.builtin.command:
+    cmd: >-
+      {{ uptimekuma_venv_path }}/bin/python /tmp/uptimekuma_manage_monitors.py
+      --url {{ uptimekuma_url | quote }}
+      {% if not (uptimekuma_validate_certs | default(true)) %}--no-verify{% endif %}
+      --monitors-file /tmp/uptimekuma_monitors_{{ inventory_hostname }}.json
+  delegate_to: localhost
+  run_once: true
+  environment:
+    UPTIMEKUMA_USERNAME: "{{ uptimekuma_username | default('') }}"
+    UPTIMEKUMA_PASSWORD: "{{ uptimekuma_password | default('') }}"
+    UPTIMEKUMA_TIMEOUT: "{{ uptimekuma_timeout | default(60) }}"
+  no_log: "{{ not (wit_devmode | default(false)) }}"

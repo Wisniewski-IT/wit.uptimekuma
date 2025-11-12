@@ -1,8 +1,11 @@
 ---
-# tasks file for wit.
+# tasks file for wit.uptimekuma
 
 - name: Import DNS hostip check from wit.dnstools
   ansible.builtin.include_role:
     name: wit.dnstools
     tasks_from: checkhostip
   when: not (common_skip_dns_check | default(false) | bool)
+
+- name: manage uptimekuma monitors
+  ansible.builtin.include_tasks: manage-monitors.yml
