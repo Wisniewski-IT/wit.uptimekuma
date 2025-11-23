@@ -109,7 +109,7 @@ def main():
     ssl_verify = not args.no_verify
     username = args.username or os.environ.get("UPTIMEKUMA_USERNAME")
     password = args.password or os.environ.get("UPTIMEKUMA_PASSWORD")
-    timeout = float(os.environ.get("UPTIMEKUMA_TIMEOUT", "20"))
+    timeout = float(os.environ.get("UPTIMEKUMA_TIMEOUT", "120"))
 
     try:
         with open(args.monitors_file, "r", encoding="utf-8") as f:

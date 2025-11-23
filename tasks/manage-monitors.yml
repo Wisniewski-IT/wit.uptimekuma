@@ -52,5 +52,5 @@
   environment:
     UPTIMEKUMA_USERNAME: "{{ uptimekuma_username | default('') }}"
     UPTIMEKUMA_PASSWORD: "{{ uptimekuma_password | default('') }}"
-    UPTIMEKUMA_TIMEOUT: "{{ uptimekuma_timeout | default(60) }}"
+    UPTIMEKUMA_TIMEOUT: "{{ uptimekuma_timeout | default(120) }}"
   no_log: "{{ not (wit_devmode | default(false)) }}"
