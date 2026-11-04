@@ -1,15 +1,18 @@
 - name: skip uptimekuma monitor management if variables not defined
+  tags: [uptimekuma]
   ansible.builtin.meta: end_host
   when:
     - uptimekuma_url is not defined or uptimekuma_monitors is not defined
 
 - name: ensure python deps for uptime-kuma management on controller
+  tags: [uptimekuma]
   ansible.builtin.set_fact:
     uptimekuma_venv_path: "{{ uptimekuma_venv_path | default('~/.cache/uptimekuma-venv') }}"
   delegate_to: localhost
   run_once: true
 
 - name: create venv for uptime-kuma helper on controller
+  tags: [uptimekuma]
   ansible.builtin.command:
     cmd: python3 -m venv {{ uptimekuma_venv_path }}
     creates: "{{ uptimekuma_venv_path }}/bin/python"
@@ -17,6 +20,7 @@
   run_once: true
 
 - name: install python deps in venv
+  tags: [uptimekuma]
   ansible.builtin.pip:
     name: uptime-kuma-api
     state: present
@@ -25,6 +29,7 @@
   run_once: true
 
 - name: write monitors payload to a temporary file on controller
+  tags: [uptimekuma]
   ansible.builtin.copy:
     content: "{{ uptimekuma_monitors | to_nice_json }}"
     dest: "/tmp/uptimekuma_monitors_{{ inventory_hostname }}.json"
@@ -33,6 +38,7 @@
   run_once: true
 
 - name: deploy helper to controller
+  tags: [uptimekuma]
   ansible.builtin.copy:
     src: "files/manage_monitors.py"
     dest: "/tmp/uptimekuma_manage_monitors.py"
@@ -41,6 +47,7 @@
   run_once: true
 
 - name: upsert monitors via Socket.IO helper
+  tags: [uptimekuma]
   ansible.builtin.command:
     cmd: >-
       {{ uptimekuma_venv_path }}/bin/python /tmp/uptimekuma_manage_monitors.py
