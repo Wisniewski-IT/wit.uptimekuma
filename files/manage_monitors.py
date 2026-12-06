@@ -68,8 +68,9 @@ def upsert_monitor(api: UptimeKumaApi, m: Dict[str, Any], ssl_verify: bool) -> N
         "url": m.get("url"),
         "expiryNotification": m.get("expiryNotification", False),
         "keyword": m.get("keyword"),
-        # DNS
+        # TCP port / DNS
         "hostname": m.get("hostname"),
+        "port": m.get("port"),
         "dns_resolve_server": m.get("dns_resolve_server"),
         "dns_resolve_type": m.get("dns_resolve_type"),
         # Docker
