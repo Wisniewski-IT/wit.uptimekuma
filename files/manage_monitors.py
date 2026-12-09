@@ -90,12 +90,9 @@ def upsert_monitor(api: UptimeKumaApi, m: Dict[str, Any], ssl_verify: bool) -> N
         existing = None
 
     if existing:
-        monitor_id = existing.get("id") or existing.get("_id")
-        if not monitor_id:
-            raise UptimeKumaException("Existing monitor without id")
-        api.edit_monitor(id_=monitor_id, **common_kwargs)
-    else:
-        api.add_monitor(**common_kwargs)
+        return
+
+    api.add_monitor(**common_kwargs)
 
 
 def main():

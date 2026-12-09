@@ -72,7 +72,7 @@ The default task entry point:
 4. Installs the `uptime-kuma-api` package into that virtual environment.
 5. Writes the monitor list to a mode `0600` JSON file on `localhost`.
 6. Copies the helper script to `localhost` with mode `0750`.
-7. Runs the helper once on `localhost` to log in and upsert the monitors.
+7. Runs the helper once on `localhost` to log in and apply the monitor list.
 
 All monitor-management tasks use `run_once: true`, so only one inventory host
 processes the monitor list. The temporary payload filename contains the
@@ -114,8 +114,10 @@ Ansible task.
 ## Monitor schema
 
 Each `uptimekuma_monitors` item must contain a non-empty `name`. The helper
-looks for an existing monitor by exact name before deciding whether to add,
-edit, or remove it.
+looks for an existing monitor by exact name before deciding whether to add or
+remove it. Existing monitors are never edited; manual changes in Uptime Kuma
+are preserved. To replace an existing monitor from the inventory definition,
+set `force: true` on that entry.
 
 The helper reads these fields:
 
@@ -134,18 +136,19 @@ The helper reads these fields:
 | `url` | Omitted when absent | HTTP and keyword monitors. |
 | `expiryNotification` | `false` | HTTP/keyword API argument. |
 | `keyword` | Omitted when absent | Keyword monitors. |
-| `hostname` | Omitted when absent | DNS monitors. |
+| `hostname` | Omitted when absent | DNS and TCP port monitors. |
+| `port` | Omitted when absent | TCP port monitors. |
 | `dns_resolve_server` | Omitted when absent | DNS monitors. |
 | `dns_resolve_type` | Omitted when absent | DNS monitors. |
 | `docker_container` | Omitted when absent | Docker monitors. |
 | `docker_host` | Omitted when absent | Docker monitors. |
-| `state` | Normal upsert unless removal value | Removal mode when `remove`, `absent`, or `deleted`. |
+| `state` | Normal create-only behavior unless removal value | Removal mode when `remove`, `absent`, or `deleted`. |
 | `remove` | False unless truthy | Removal mode when true. |
 | `force` | False unless truthy | Delete and recreate an existing same-name monitor. |
 
 The helper removes all `None` values from the API keyword arguments. This means
-`parent: null` does not send a null parent during an edit; it cannot currently
-be used to clear a monitor's parent despite the old README's claim.
+`parent: null` does not send a null parent when a monitor is created; it cannot
+be used to clear a monitor's parent.
 
 ### Monitor type mapping
 
@@ -222,16 +225,17 @@ uptimekuma_monitors:
 The referenced notification IDs must already exist in Uptime Kuma. The role
 only passes the list to the API; it does not create notification channels.
 
-## Updating, removing, and recreating monitors
+## Creating, removing, and recreating monitors
 
-### Normal upsert
+### Create-only behavior
 
 For each item, the helper calls `get_monitors()` and matches the first existing
-monitor whose `name` equals the requested name exactly. It edits that monitor
-using `edit_monitor()` or creates a new one with `add_monitor()`.
+monitor whose `name` equals the requested name exactly. If no monitor exists,
+it creates one with `add_monitor()`. If a monitor already exists, the helper
+leaves it unchanged, including all manual Uptime Kuma settings.
 
 The Ansible command has no explicit `changed_when`, so a successful helper run
-is normally reported as changed even if the API edit does not alter values.
+is normally reported as changed even when every existing monitor is preserved.
 
 ### Removal
 
@@ -260,7 +264,8 @@ uptimekuma_monitors:
 ```
 
 Force recreation also requires an `id` or `_id` on the existing monitor. The
-operation is destructive for that monitor and is not a normal idempotent edit.
+operation is destructive for that monitor and is the only way to replace an
+existing monitor from the inventory definition.
 
 ## Credentials and TLS
 
@@ -327,8 +332,8 @@ documentation-only change.
 - The role has no defaults in `defaults/main.yml`; all monitor and connection
   variables are external inputs or task-level fallbacks.
 - The old documentation claimed `parent: null` removes a monitor from a group,
-  but `None` values are removed before edit, so no null parent is sent.
-- The `port` monitor type is recognized, but no `port` field is forwarded.
+  but `None` values are removed before monitor creation, so no null parent is
+  sent.
 - Monitor processing is exact-name based and only the first existing same-name
   monitor is handled.
 - All monitor-management tasks are `run_once`, so multiple inventory hosts do
